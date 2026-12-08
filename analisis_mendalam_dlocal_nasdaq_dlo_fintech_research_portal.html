@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>dLocal (NASDAQ: DLO): Arsitektur Pembayaran Lintas Batas di Pasar Berkembang | Fintech Deep-Dive</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#060B14',
+                            900: '#0B1322',
+                            850: '#101B30',
+                            800: '#16243E',
+                        },
+                        emerald: {
+                            450: '#10B981',
+                            550: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js for Interactive Financial Data Visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Custom Scrollbar & Editorial Refinements */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.35);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(16, 185, 129, 0.6);
+        }
+
+        .editorial-prose p {
+            margin-bottom: 1.35rem;
+            line-height: 1.82;
+        }
+        .editorial-prose h3 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 700;
+            margin-top: 2rem;
+            margin-bottom: 0.85rem;
+        }
+        
+        /* Active TOC Link Indicator */
+        .toc-link.active {
+            color: #059669;
+            border-left-color: #10B981;
+            font-weight: 600;
+            background-color: rgba(16, 185, 129, 0.08);
+        }
+        .dark .toc-link.active {
+            color: #34D399;
+            border-left-color: #34D399;
+            background-color: rgba(52, 211, 153, 0.1);
+        }
+
+        /* Subtle Grid Background Pattern */
+        .bg-grid-slate {
+            background-image: linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        .dark .bg-grid-slate {
+            background-image: linear-gradient(to right, rgba(51, 65, 85, 0.25) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(51, 65, 85, 0.25) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-navy-950 dark:text-slate-200 transition-colors duration-300 antialiased selection:bg-emerald-500/20 selection:text-emerald-700 dark:selection:text-emerald-300">
+
+    <!-- Top Reading Progress Bar -->
+    <div class="fixed top-0 left-0 right-0 h-1 bg-slate-200/60 dark:bg-slate-800/80 z-50">
+        <div id="reading-progress" class="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 w-0 transition-all duration-150"></div>
+    </div>
+
+    <!-- Sticky Institutional Navigation Header -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-navy-900/85 border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-3">
+                <a href="#" class="flex items-center gap-2.5 group">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-900 to-emerald-800 dark:from-emerald-500 dark:to-teal-700 flex items-center justify-center text-white font-display font-extrabold text-sm shadow-sm group-hover:scale-105 transition-transform">
+                        DLO
+                    </div>
+                    <div>
+                        <span class="font-display font-bold text-slate-900 dark:text-white tracking-tight text-base block leading-none">EmergingFintech<span class="text-emerald-600 dark:text-emerald-400">Research</span></span>
+                        <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 tracking-wider uppercase">Institutional Equity & Infra Note</span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Desktop Quick Metadata & Actions -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-navy-800 border border-slate-200/70 dark:border-slate-700/70 text-xs font-mono">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-slate-600 dark:text-slate-300 font-semibold">NASDAQ: DLO</span>
+                    <span class="text-slate-400">|</span>
+                    <span class="text-emerald-600 dark:text-emerald-400">Q4 Profit +87% YoY</span>
+                </div>
+
+                <!-- Mobile TOC Button -->
+                <button id="mobile-toc-btn" type="button" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-navy-850 transition">
+                    <i data-lucide="list" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                    <span>Daftar Isi</span>
+                </button>
+
+                <!-- Share / Copy Link Button -->
+                <button id="copy-link-btn" type="button" title="Salin Tautan Artikel" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-500/50 transition">
+                    <i data-lucide="share-2" class="w-4 h-4 text-slate-500 dark:text-slate-400"></i>
+                    <span class="hidden sm:inline" id="copy-link-text">Bagikan</span>
+                </button>
+
+                <!-- Dark/Light Theme Toggle -->
+                <button id="theme-toggle" type="button" aria-label="Ubah Tema Tampilan" class="p-2.5 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-500/50 transition">
+                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Slide-down Table of Contents Drawer -->
+    <div id="mobile-toc-drawer" class="hidden lg:hidden fixed inset-x-0 top-16 z-30 bg-white/95 dark:bg-navy-900/95 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800 shadow-xl px-4 py-4">
+        <div class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Navigasi Riset</div>
+        <nav class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-sm">
+            <a href="#ringkasan-eksekutif" class="mobile-toc-item px-3 py-2 rounded-lg hover:bg-emerald-500/10 text-slate-700 dark:text-slate-200">0. Ringkasan Eksekutif</a>
+            <a href="#bagian-1" class="mobile-toc-item px-3 py-2 rounded-lg hover:bg-emerald-500/10 text-slate-700 dark:text-slate-200">1. Tesis Bisnis & Fragmentasi</a>
+            <a href="#bagian-2" class="mobile-toc-item px-3 py-2 rounded-lg hover:bg-emerald-500/10 text-slate-700 dark:text-slate-200">2. Arsitektur API & Fraud Engine</a>
+            <a href="#bagian-3" class="mobile-toc-item px-3 py-2 rounded-lg hover:bg-emerald-500/10 text-slate-700 dark:text-slate-200">3. Kemitraan & Koridor Global</a>
+            <a href="#bagian-4" class="mobile-toc-item px-3 py-2 rounded-lg hover:bg-emerald-500/10 text-slate-700 dark:text-slate-200">4. Keuangan & Kepemimpinan</a>
+            <a href="#bagian-5" class="mobile-toc-item px-3 py-2 rounded-lg hover:bg-emerald-500/10 text-slate-700 dark:text-slate-200">5. Evaluasi Risiko & Prospek</a>
+            <a href="#bagian-6" class="mobile-toc-item px-3 py-2 rounded-lg hover:bg-emerald-500/10 text-slate-700 dark:text-slate-200 sm:col-span-2">6. Daftar Pustaka (15 Referensi)</a>
+        </nav>
+    </div>
+
+    <!-- Toast Notification for Copy / Actions -->
+    <div id="toast-banner" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 dark:bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-white"></i>
+        <span id="toast-message">Tautan artikel berhasil disalin ke papan klip!</span>
+    </div>
+
+    <!-- HERO SECTION -->
+    <section id="ringkasan-eksekutif" class="relative overflow-hidden border-b border-slate-200/80 dark:border-slate-800/80 bg-grid-slate">
+        <!-- Decorative Ambient Glow -->
+        <div class="absolute -top-24 right-1/4 w-96 h-96 bg-emerald-500/10 dark:bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-0 left-10 w-72 h-72 bg-teal-500/10 dark:bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-16 lg:pb-20 relative">
+            <!-- Category Pill & Metadata -->
+            <div class="flex flex-wrap items-center gap-3 mb-6">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border border-emerald-500/20">
+                    <i data-lucide="globe-2" class="w-3.5 h-3.5"></i>
+                    DEEP-DIVE INFRASTRUKTUR FINTECH
+                </span>
+                <span class="text-xs font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                    Estimasi Baca: 14 Menit
+                </span>
+                <span class="text-xs font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+                    Sintesis 15 Sumber Primer (2020–2026)
+                </span>
+            </div>
+
+            <!-- Main Editorial Title -->
+            <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-slate-900 dark:text-white tracking-tight leading-[1.15] max-w-4xl mb-6">
+                dLocal (NASDAQ: DLO): Arsitektur Pembayaran Lintas Batas di Pasar Berkembang
+            </h1>
+
+            <!-- Executive Subtitle -->
+            <p class="text-lg sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl mb-10 font-normal">
+                Bagaimana raksasa infrastruktur pembayaran asal Uruguay ini menjembatani kesenjangan finansial antara <em>merchant</em> teknologi global—seperti Amazon dan Western Union—dengan miliaran konsumen di lebih dari 40 negara berkembang melalui filosofi <strong class="text-slate-900 dark:text-white font-semibold">"One dLocal"</strong>: satu API terpadu, satu kontrak hukum, dan satu platform penyelesaian lintas batas.
+            </p>
+
+            <!-- 4 KPI Highlight Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                <!-- KPI 1 -->
+                <div class="p-5 rounded-2xl bg-white/90 dark:bg-navy-900/90 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-emerald-500/40 transition-all">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">Jangkauan Geografis</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                            <i data-lucide="map-pin" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white mb-1">40+ Negara</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                        Hadir aktif melintasi Amerika Latin (LATAM), Asia-Pasifik (APAC), serta Timur Tengah & Afrika (MEA).
+                    </p>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="p-5 rounded-2xl bg-white/90 dark:bg-navy-900/90 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-emerald-500/40 transition-all">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">Kinerja Laba Q4</span>
+                        <div class="w-8 h-8 rounded-lg bg-teal-500/10 flex items-center justify-center text-teal-600 dark:text-teal-400">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="font-display font-extrabold text-2xl sm:text-3xl text-emerald-600 dark:text-emerald-400 mb-1">+87% YoY</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                        Lonjakan laba bersih Q4 (laporan Maret 2026) didorong ekspansi volume & perbaikan margin operasional.
+                    </p>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="p-5 rounded-2xl bg-white/90 dark:bg-navy-900/90 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-emerald-500/40 transition-all">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">Konektivitas Lokal</span>
+                        <div class="w-8 h-8 rounded-lg bg-cyan-500/10 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white mb-1">900+ Metode</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                        Integrasi langsung ke dompet digital (PIX, UPI, OVO), transfer bank instan, kartu domestik, & gerai tunai.
+                    </p>
+                </div>
+
+                <!-- KPI 4 -->
+                <div class="p-5 rounded-2xl bg-white/90 dark:bg-navy-900/90 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-emerald-500/40 transition-all">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">Arsitektur Aliran Dana</span>
+                        <div class="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white mb-1">Pay-In & Payout</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                        Penerimaan dana konsumen lokal maupun pencairan massal (remitansi, kreator, mitra) dalam satu integrasi.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN EDITORIAL CONTENT + STICKY SIDEBAR LAYOUT -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+
+            <!-- LEFT STICKY SIDEBAR: TABLE OF CONTENTS & RESEARCH METADATA -->
+            <aside class="hidden lg:block lg:col-span-3 sticky top-24 space-y-6">
+                <div class="p-5 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-slate-400 mb-4">
+                        <i data-lucide="compass" class="w-3.5 h-3.5 text-emerald-500"></i>
+                        <span>Daftar Isi Analisis</span>
+                    </div>
+                    <nav id="desktop-toc" class="space-y-1 text-sm">
+                        <a href="#ringkasan-eksekutif" class="toc-link block py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                            Ringkasan Eksekutif
+                        </a>
+                        <a href="#bagian-1" class="toc-link block py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                            1. Tesis Bisnis & Fragmentasi
+                        </a>
+                        <a href="#bagian-2" class="toc-link block py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                            2. Arsitektur API & Fraud Engine
+                        </a>
+                        <a href="#bagian-3" class="toc-link block py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                            3. Kemitraan & Koridor Global
+                        </a>
+                        <a href="#bagian-4" class="toc-link block py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                            4. Keuangan & Kepemimpinan
+                        </a>
+                        <a href="#bagian-5" class="toc-link block py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                            5. Evaluasi Risiko & Prospek
+                        </a>
+                        <a href="#bagian-6" class="toc-link block py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                            6. Daftar Pustaka (15 Sumber)
+                        </a>
+                    </nav>
+                </div>
+
+                <!-- Institutional Thesis Box -->
+                <div class="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-navy-850 text-white border border-slate-800 shadow-md">
+                    <div class="flex items-center gap-2 text-xs font-mono text-emerald-400 uppercase tracking-wider mb-2">
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                        <span>Intisari Tesis "One dLocal"</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                        Alih-alih memaksa konsumen di Brasil, Nigeria, atau Indonesia memakai kartu kredit USD internasional, dLocal bertindak sebagai <em>merchant-of-record</em> dan agregator rel pembayaran lokal, lalu menyelesaikan dana bersih dalam USD/EUR kepada klien global.
+                    </p>
+                    <div class="pt-3 border-t border-slate-700/70 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                        <span>Ticker: NASDAQ: DLO</span>
+                        <span class="text-emerald-400">HQ: Montevideo</span>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT MAIN ARTICLE COLUMN -->
+            <article class="lg:col-span-9 space-y-16 editorial-prose">
+
+                <!-- ========================================================= -->
+                <!-- BAGIAN 1: TESIS BISNIS & FRAGMENTASI PASAR BERKEMBANG     -->
+                <!-- ========================================================= -->
+                <section id="bagian-1" class="scroll-mt-24">
+                    <div class="flex items-center gap-2.5 text-xs font-mono font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-2">
+                        <span>BAGIAN 01</span>
+                        <span class="w-8 h-px bg-emerald-500/50"></span>
+                        <span>EKONOMI INFRASTRUKTUR</span>
+                    </div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mb-6">
+                        Tesis Bisnis & Tantangan Fragmentasi Pasar Berkembang
+                    </h2>
+
+                    <p>
+                        Bagi perusahaan teknologi global berskala raksasa—mulai dari raksasa <em>e-commerce</em>, platform <em>streaming</em>, perangkat lunak SaaS, hingga jaringan pengiriman uang—pertumbuhan pengguna terbesar dalam satu dekade terakhir tidak lagi berasal dari Amerika Utara atau Eropa Barat, melainkan dari negara-negara berkembang (<em>emerging markets</em>) di Amerika Latin, Asia-Pasifik, dan Afrika. Namun, sebagaimana diuraikan dalam panduan strategis dLocal mengenai pemrosesan pembayaran di pasar berkembang serta liputan <em>The Fintech Times</em>, berekspansi ke pasar-pasar ini menghadirkan paradoks struktural yang tajam: <strong>permintaan digital melesat tinggi, tetapi infrastruktur pembayaran lintas batas tradisional justru mengalami friksi ekstrem.</strong>
+                    </p>
+
+                    <p>
+                        Di pasar negara maju, kartu kredit berjaringan global (Visa/Mastercard) yang diaktifkan untuk transaksi internasional merupakan standar baku. Sebaliknya, di negara berkembang, tingkat penetrasi kartu kredit internasional sangat rendah. Mayoritas populasi bertransaksi menggunakan instrumen domestik: kartu debit lokal yang hanya dapat diproses di dalam negeri, sistem transfer instan berbasis QR (seperti <strong>PIX</strong> di Brasil atau <strong>UPI</strong> di India), dompet digital seluler (seperti <strong>M-Pesa</strong> di Kenya atau <strong>OVO/DANA</strong> di Indonesia), hingga pembayaran tunai berbasis voucer di gerai ritel (seperti <strong>OXXO</strong> di Meksiko dan <strong>Boleto Bancário</strong> di Brasil).
+                    </p>
+
+                    <!-- Highlight Callout Box -->
+                    <div class="my-8 p-6 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border-l-4 border-emerald-500">
+                        <h4 class="font-display font-bold text-base text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                            Mengapa Pemrosesan Cross-Border Tradisional Gagal?
+                        </h4>
+                        <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300 list-disc pl-5">
+                            <li><strong>Tingkat Penolakan (False Declines) Tinggi:</strong> Bank penerbit lokal di pasar berkembang sering memblokir transaksi lintas negara yang diproses oleh <em>acquirer</em> luar negeri akibat aturan pencegahan pencucian uang dan skor risiko yang kaku.</li>
+                            <li><strong>Hambatan Pajak & Kontrol Valuta Asing (FX):</strong> Negara seperti Argentina, Brasil (pajak IOF), India, dan Nigeria memberlakukan kontrol modal, pajak pemotongan (<em>withholding tax</em>), dan regulasi repatriasi valas yang kompleks.</li>
+                            <li><strong>Beban Pendirian Entitas Lokal:</strong> Untuk terhubung langsung ke rel pembayaran domestik di 40 negara, sebuah <em>merchant</em> harus mendirikan anak perusahaan lokal, membuka rekening bank domestik, dan mengurus lisensi kepatuhan di setiap yurisdiksi secara terpisah.</li>
+                        </ul>
+                    </div>
+
+                    <p>
+                        Berdasarkan dokumen <em>Investor FAQs</em> dLocal, perusahaan memecahkan kebuntuan ini melalui model <strong>"One dLocal"</strong>. dLocal telah membangun jaringan entitas berlisensi lokal dan koneksi langsung (<em>direct acquiring</em>) ke lebih dari 900 metode pembayaran domestik di 40+ negara. Dari sudut pandang <em>merchant</em> global, mereka cukup menandatangani <strong>satu kontrak</strong> dan mengintegrasikan <strong>satu API tunggal</strong>. Ketika konsumen di Brasil membayar menggunakan PIX dalam mata uang Real (BRL), dLocal memproses transaksi tersebut secara lokal (<em>local-to-local acquiring</em>) sehingga tingkat persetujuan (<em>approval rate</em>) melonjak drastis, menangani konversi FX serta kepatuhan pajak setempat, lalu mengirimkan dana penyelesaian dalam Dolar AS (USD) atau Euro ke rekening pusat <em>merchant</em>.
+                    </p>
+
+                    <!-- Interactive Comparison Switcher: Cross-Border vs Local-to-Local & Pay-Ins vs Payouts -->
+                    <div class="my-8 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div class="p-4 sm:p-5 bg-slate-100/80 dark:bg-navy-850 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <span class="text-xs font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-semibold">Matriks Komparatif Arsitektur</span>
+                                <h3 class="!mt-0.5 !mb-0 text-base sm:text-lg text-slate-900 dark:text-white">Perbandingan Model Pemrosesan & Aliran Dana</h3>
+                            </div>
+                            <div class="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-navy-950 self-start">
+                                <button type="button" data-matrix-tab="acquiring" class="matrix-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-navy-800 text-slate-900 dark:text-white shadow-sm transition">
+                                    Cross-Border vs Local-to-Local
+                                </button>
+                                <button type="button" data-matrix-tab="flow" class="matrix-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                                    Pay-Ins vs Payouts
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Matrix Content 1: Cross-Border vs Local-to-Local -->
+                        <div id="matrix-acquiring" class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-navy-900/50 text-xs font-mono uppercase text-slate-500 dark:text-slate-400">
+                                        <th class="py-3.5 px-4 sm:px-6">Dimensi Operasional</th>
+                                        <th class="py-3.5 px-4 sm:px-6">Model Cross-Border Tradisional</th>
+                                        <th class="py-3.5 px-4 sm:px-6 text-emerald-600 dark:text-emerald-400">Model Terpadu dLocal</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200/80 dark:divide-slate-800/80">
+                                    <tr>
+                                        <td class="py-3.5 px-4 sm:px-6 font-semibold text-slate-900 dark:text-white">Metode Pembayaran</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-600 dark:text-slate-400">Terbatas pada kartu kredit internasional (Visa/MC) yang diaktifkan untuk transaksi luar negeri.</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-700 dark:text-slate-200">900+ metode lokal: PIX, UPI, dompet digital, transfer bank domestik, cicilan lokal, & tunai.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-3.5 px-4 sm:px-6 font-semibold text-slate-900 dark:text-white">Approval Rate</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-rose-600 dark:text-rose-400 font-medium">Rendah (sering ditolak oleh bank penerbit lokal karena <em>cross-border flag</em>).</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-emerald-600 dark:text-emerald-400 font-medium">Optimal (diproses melalui <em>acquirer</em> domestik berlisensi di negara tujuan).</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-3.5 px-4 sm:px-6 font-semibold text-slate-900 dark:text-white">Pajak & Kontrol FX</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-600 dark:text-slate-400">Konsumen terkena biaya kurs tak terduga; <em>merchant</em> kesulitan merepatriasi dana.</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-700 dark:text-slate-200">Harga transparan dalam mata uang lokal; dLocal mengelola FX & kepatuhan pajak hingga <em>settlement</em> USD.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-3.5 px-4 sm:px-6 font-semibold text-slate-900 dark:text-white">Kebutuhan Entitas Lokal</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-600 dark:text-slate-400"><em>Merchant</em> wajib mendirikan anak usaha & rekening bank di tiap negara bila ingin akses lokal.</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-700 dark:text-slate-200">Nol entitas lokal diperlukan; cukup 1 kontrak induk dan 1 API dLocal.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Matrix Content 2: Pay-Ins vs Payouts (Hidden by default) -->
+                        <div id="matrix-flow" class="hidden overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-navy-900/50 text-xs font-mono uppercase text-slate-500 dark:text-slate-400">
+                                        <th class="py-3.5 px-4 sm:px-6">Karakteristik</th>
+                                        <th class="py-3.5 px-4 sm:px-6 text-emerald-600 dark:text-emerald-400">Pay-Ins (Koleksi Dana)</th>
+                                        <th class="py-3.5 px-4 sm:px-6 text-cyan-600 dark:text-cyan-400">Payouts (Pencairan Massal)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200/80 dark:divide-slate-800/80">
+                                    <tr>
+                                        <td class="py-3.5 px-4 sm:px-6 font-semibold text-slate-900 dark:text-white">Arah Aliran Dana</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-700 dark:text-slate-200">Konsumen di negara berkembang &rarr; dLocal (mata uang lokal) &rarr; Merchant Global (USD/EUR).</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-700 dark:text-slate-200">Merchant / Platform Global (USD) &rarr; dLocal (konversi FX) &rarr; Penerima Lokal (mata uang lokal).</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-3.5 px-4 sm:px-6 font-semibold text-slate-900 dark:text-white">Kasus Penggunaan Utama</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-600 dark:text-slate-400">Langganan <em>streaming</em>, belanja <em>e-commerce</em> lintas batas, lisensi SaaS, gim & aplikasi digital.</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-600 dark:text-slate-400">Remitansi keluarga (Western Union), pembayaran mitra pengemudi, kreator konten, & penjual <em>marketplace</em>.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-3.5 px-4 sm:px-6 font-semibold text-slate-900 dark:text-white">Kecepatan Penyelesaian</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-600 dark:text-slate-400">Konfirmasi pembayaran <em>real-time</em> via <em>webhook</em>; jadwal <em>settlement</em> terprediksi ke kas pusat.</td>
+                                        <td class="py-3.5 px-4 sm:px-6 text-slate-600 dark:text-slate-400">Pencairan instan/hari yang sama langsung ke rekening bank domestik atau dompet seluler penerima.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- BAGIAN 2: ARSITEKTUR TEKNIS, UNIFIED API & FRAUD ENGINE   -->
+                <!-- ========================================================= -->
+                <section id="bagian-2" class="scroll-mt-24 pt-6 border-t border-slate-200/80 dark:border-slate-800/80">
+                    <div class="flex items-center gap-2.5 text-xs font-mono font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-2">
+                        <span>BAGIAN 02</span>
+                        <span class="w-8 h-px bg-emerald-500/50"></span>
+                        <span>REKAYASA PLATFORM & KEAMANAN</span>
+                    </div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mb-6">
+                        Arsitektur Teknis, Unified API & Suite Manajemen Fraud
+                    </h2>
+
+                    <p>
+                        Keunggulan kompetitif (<em>moat</em>) dLocal tidak hanya bertumpu pada perizinan regulasi, melainkan pada abstraksi perangkat lunak yang dirinci dalam portal dokumentasi teknisnya (<code>docs.dlocal.com</code> dan <code>docs.dlocal.com/reference/api</code>). Di balik layar, setiap negara memiliki spesifikasi protokol perbankan, format identifikasi wajib pajak nasional (seperti <strong>CPF</strong> di Brasil, <strong>CURP/RFC</strong> di Meksiko, atau <strong>PAN</strong> di India), serta mekanisme otentikasi yang berbeda. API RESTful dLocal menstandardisasi seluruh heterogenitas tersebut ke dalam skema JSON yang seragam.
+                    </p>
+
+                    <p>
+                        Melalui satu integrasi API, tim rekayasa <em>merchant</em> dapat mengakses berbagai pola integrasi—mulai dari <strong>Smart Fields</strong> (komponen UI terenkripsi untuk kepatuhan PCI-DSS minimal), <strong>Direct API</strong> untuk kontrol penuh atas pengalaman <em>checkout</em>, hingga <strong>Smart Requests & Retries</strong> yang secara otomatis mengalihkan transaksi gagal ke jalur <em>acquirer</em> cadangan dalam hitungan milidetik.
+                    </p>
+
+                    <p>
+                        Selain itu, dLocal memperkuat lapisan perlindungan pendapatannya dengan meluncurkan <strong>Suite Manajemen Fraud Terbaru (dLocal Fraud Management Tools)</strong>. Di pasar berkembang, sistem deteksi penipuan generik berbasis data Amerika Serikat/Eropa kerap menghasilkan tingkat penolakan palsu (<em>false positives</em>) yang merugikan karena perilaku transaksi konsumen lokal berbeda (misalnya penggunaan perangkat seluler bersama atau alamat IP dinamis). Rangkaian manajemen <em>fraud</em> dLocal menggabungkan model <em>machine learning</em> yang dilatih khusus pada pola transaksi pasar berkembang dengan penyaringan biometrik perilaku dan <em>3D Secure 2.0</em> adaptif, sehingga mampu memblokir penipuan (<em>chargeback</em>) tanpa mengorbankan konversi pelanggan sah.
+                    </p>
+
+                    <!-- INTERACTIVE COMPONENT: API & FRAUD ENGINE EXPLORER -->
+                    <div class="my-8 rounded-2xl bg-slate-900 text-slate-200 border border-slate-800 shadow-xl overflow-hidden">
+                        <!-- Explorer Header -->
+                        <div class="px-5 py-4 bg-navy-950 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                                    <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                                </div>
+                                <span class="font-mono text-xs text-slate-400 ml-2">dLocal Unified API & Fraud Engine Explorer (v2.1)</span>
+                            </div>
+                            <span class="text-[11px] font-mono px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 self-start sm:self-auto">
+                                POST https://api.dlocal.com/payments
+                            </span>
+                        </div>
+
+                        <!-- Interactive Tabs -->
+                        <div class="px-5 pt-3 bg-navy-900 border-b border-slate-800 flex flex-wrap gap-2">
+                            <button type="button" data-api-tab="payin" class="api-tab-btn active px-3.5 py-2 rounded-t-lg text-xs font-mono font-semibold bg-slate-900 text-emerald-400 border-t border-x border-slate-800 transition">
+                                (a) Pay-In Lokal (PIX / UPI)
+                            </button>
+                            <button type="button" data-api-tab="payout" class="api-tab-btn px-3.5 py-2 rounded-t-lg text-xs font-mono font-semibold text-slate-400 hover:text-slate-200 transition">
+                                (b) Cross-Border Payouts
+                            </button>
+                            <button type="button" data-api-tab="fraud" class="api-tab-btn px-3.5 py-2 rounded-t-lg text-xs font-mono font-semibold text-slate-400 hover:text-slate-200 transition">
+                                (c) Smart Fraud Defense
+                            </button>
+                        </div>
+
+                        <!-- Explorer Body -->
+                        <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                            <!-- Left: Architecture Workflow Explanation -->
+                            <div id="api-workflow-desc" class="lg:col-span-5 space-y-4">
+                                <div class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-400">
+                                    <i data-lucide="cpu" class="w-4 h-4"></i>
+                                    <span id="api-badge-label">ALUR TRANSAKSI PAY-IN INSTAN</span>
+                                </div>
+                                <h4 id="api-title" class="font-display font-bold text-lg text-white">
+                                    Koleksi Pembayaran Lokal (PIX Brasil / UPI India)
+                                </h4>
+                                <p id="api-summary" class="text-xs sm:text-sm text-slate-300 leading-relaxed !mb-0">
+                                    Merchant mengirimkan instruksi pembayaran dalam mata uang lokal (BRL atau INR). API dLocal menghasilkan kode QR dinamis PIX atau UPI Intent, memverifikasi penyelesaian dana secara instan melalui rel bank sentral lokal, dan mengkreditkan saldo USD merchant.
+                                </p>
+                                <div class="pt-2 space-y-2" id="api-steps">
+                                    <div class="flex items-start gap-2.5 text-xs text-slate-300">
+                                        <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                        <span>Validasi identitas pajak lokal (CPF/PAN) & kunci tanda tangan HMAC-SHA256.</span>
+                                    </div>
+                                    <div class="flex items-start gap-2.5 text-xs text-slate-300">
+                                        <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                        <span><em>Routing</em> langsung ke <em>acquirer</em> domestik untuk konfirmasi instan (&lt; 3 detik).</span>
+                                    </div>
+                                    <div class="flex items-start gap-2.5 text-xs text-slate-300">
+                                        <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                        <span><em>Webhook</em> asinkron dikirim ke server <em>merchant</em> + penguncian kurs FX otomatis.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: JSON Payload Viewer -->
+                            <div class="lg:col-span-7 bg-navy-950 rounded-xl border border-slate-800 p-4 font-mono text-xs overflow-x-auto relative">
+                                <div class="flex items-center justify-between pb-2 mb-3 border-b border-slate-800/80 text-[11px] text-slate-400">
+                                    <span id="json-filename">payload_payin_pix.json</span>
+                                    <button type="button" id="copy-json-btn" class="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 transition">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                        <span>Salin JSON</span>
+                                    </button>
+                                </div>
+                                <pre id="api-json-code" class="text-emerald-300 leading-relaxed overflow-x-auto"><code>{
+  "amount": 249.90,
+  "currency": "BRL",
+  "country": "BR",
+  "payment_method_id": "PQ",
+  "payment_method_flow": "DIRECT",
+  "payer": {
+    "name": "Camila Silva",
+    "email": "camila.silva@exemplo.com.br",
+    "document": "39053344705"
+  },
+  "order_id": "ORD-BR-2026-88412",
+  "notification_url": "https://merchant.global/webhooks/dlocal",
+  "settlement_currency": "USD"
+}</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- BAGIAN 3: EKSPANSI KEMITRAAN STRATEGIS & KORIDOR GLOBAL   -->
+                <!-- ========================================================= -->
+                <section id="bagian-3" class="scroll-mt-24 pt-6 border-t border-slate-200/80 dark:border-slate-800/80">
+                    <div class="flex items-center gap-2.5 text-xs font-mono font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-2">
+                        <span>BAGIAN 03</span>
+                        <span class="w-8 h-px bg-emerald-500/50"></span>
+                        <span>JARINGAN EKOSISTEM & EKSPANSI</span>
+                    </div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mb-6">
+                        Ekspansi Kemitraan Strategis & Koridor Global
+                    </h2>
+
+                    <p>
+                        Validasi terkuat atas keandalan infrastruktur dLocal tercermin dari daftar klien dan mitra strategis yang mengandalkan platformnya untuk menggerakkan volume transaksi miliaran dolar di yurisdiksi paling kompleks sekalipun:
+                    </p>
+
+                    <!-- 3 Strategic Partnership Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 my-8">
+                        <!-- Partner 1: Amazon -->
+                        <div class="p-5 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300">E-COMMERCE GLOBAL</span>
+                                    <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-500"></i>
+                                </div>
+                                <h3 class="!mt-1 !mb-2 text-lg text-slate-900 dark:text-white">Ekspansi Kemitraan Amazon</h3>
+                                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed !mb-0">
+                                    Sebagaimana dilaporkan <em>Business Insider</em>, Amazon memperluas kemitraan jangka panjangnya dengan dLocal untuk membuka akses pembayaran lokal di berbagai pasar berkembang. Kemitraan ini memungkinkan konsumen tanpa kartu kredit internasional berbelanja di ekosistem Amazon menggunakan metode pembayaran domestik dan cicilan lokal.
+                                </p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-mono text-slate-400">
+                                Fokus: Akuisisi Lokal & Skala Enterprise
+                            </div>
+                        </div>
+
+                        <!-- Partner 2: Western Union -->
+                        <div class="p-5 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">REMITANSI AFRIKA</span>
+                                    <i data-lucide="send" class="w-4 h-4 text-emerald-500"></i>
+                                </div>
+                                <h3 class="!mt-1 !mb-2 text-lg text-slate-900 dark:text-white">Western Union di Afrika</h3>
+                                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed !mb-0">
+                                    dLocal dan Western Union memperluas kerja sama strategis untuk memfasilitasi pencairan remitansi digital (<em>remittance payouts</em>) di seluruh benua Afrika. Melalui rel pencairan dLocal, dana kiriman dari diaspora global dapat langsung masuk ke rekening bank dan dompet seluler penerima secara cepat dan patuh regulasi.
+                                </p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-mono text-slate-400">
+                                Fokus: Pencairan Lintas Batas Real-Time
+                            </div>
+                        </div>
+
+                        <!-- Partner 3: USI Money -->
+                        <div class="p-5 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300">KORIDOR ASIA & AFRIKA</span>
+                                    <i data-lucide="globe" class="w-4 h-4 text-cyan-500"></i>
+                                </div>
+                                <h3 class="!mt-1 !mb-2 text-lg text-slate-900 dark:text-white">Kemitraan USI Money</h3>
+                                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed !mb-0">
+                                    Melalui aliansi dengan penyedia pembayaran lintas batas asal Inggris, USI Money, dLocal menyederhanakan jalur transaksi B2B dan remitansi konsumen menuju pasar-pasar utama di Asia dan Afrika—menggantikan jaringan koresponden perbankan berlapis dengan satu koneksi API terpadu.
+                                </p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-mono text-slate-400">
+                                Fokus: Efisiensi Koridor APAC & MEA
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INTERACTIVE COMPONENT: PETA KORIDOR & METODE PEMBAYARAN REGIONAL -->
+                    <div class="my-8 p-6 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+                            <div>
+                                <span class="text-xs font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-semibold">Eksplorasi Jaringan Regional</span>
+                                <h3 class="!mt-1 !mb-0 text-lg sm:text-xl text-slate-900 dark:text-white">Peta Koridor & Metode Pembayaran Lokal</h3>
+                            </div>
+                            <!-- Region Filter Pills -->
+                            <div class="flex flex-wrap gap-2" id="region-filters">
+                                <button type="button" data-region="all" class="region-btn active px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white shadow-sm transition">
+                                    Semua Kawasan (40+)
+                                </button>
+                                <button type="button" data-region="latam" class="region-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-850 transition">
+                                    Amerika Latin
+                                </button>
+                                <button type="button" data-region="apac" class="region-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-850 transition">
+                                    Asia-Pasifik
+                                </button>
+                                <button type="button" data-region="mea" class="region-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-850 transition">
+                                    Timur Tengah & Afrika
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Corridor Cards Container -->
+                        <div id="corridor-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
+                            <!-- Populated dynamically via JS for clean filtering -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- BAGIAN 4: KINERJA KEUANGAN, KEPEMIMPINAN & TATA KELOLA    -->
+                <!-- ========================================================= -->
+                <section id="bagian-4" class="scroll-mt-24 pt-6 border-t border-slate-200/80 dark:border-slate-800/80">
+                    <div class="flex items-center gap-2.5 text-xs font-mono font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-2">
+                        <span>BAGIAN 04</span>
+                        <span class="w-8 h-px bg-emerald-500/50"></span>
+                        <span>KINERJA FINANSIAL & TATA KELOLA</span>
+                    </div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mb-6">
+                        Kinerja Keuangan, Kepemimpinan & Tata Kelola (2020–2026)
+                    </h2>
+
+                    <p>
+                        Perjalanan dLocal sejak melakukan penawaran umum perdana (IPO) di NASDAQ merupakan studi kasus klasik tentang bagaimana sebuah perusahaan teknologi finansial melewati ujian tata kelola, memperkuat struktur kepemimpinan eksekutif, dan kembali mencatatkan akselerasi profitabilitas yang impresif.
+                    </p>
+
+                    <p>
+                        Pada akhir 2022 hingga awal 2023, dLocal sempat menjadi sasaran laporan <em>short-seller</em> yang mempertanyakan praktik akuntansi dan mekanisme aliran dana anak perusahaannya. Manajemen dLocal merespons secara tegas melalui pernyataan resmi Investor Relations dengan membantah seluruh tuduhan tersebut, memaparkan rekonsiliasi laporan keuangan secara rinci, mengonfirmasi ulang panduan kinerja, serta memperkuat fungsi audit dan kontrol internal.
+                    </p>
+
+                    <p>
+                        Langkah transformasi institusional paling menentukan terjadi pada <strong>Agustus 2023</strong>, ketika dLocal menunjuk <strong>Pedro Arnt</strong>—mantan Chief Financial Officer (CFO) raksasa <em>e-commerce</em> Amerika Latin, MercadoLibre, yang telah menjabat selama lebih dari satu dekade—sebagai Co-CEO (dan selanjutnya memimpin arah strategis perusahaan). Kehadiran Arnt membawa disiplin alokasi modal, transparansi pelaporan kelas institusional, serta fokus tajam pada ekspansi volume <em>Total Payment Volume</em> (TPV) yang berkelanjutan.
+                    </p>
+
+                    <p>
+                        Hasil dari pembenahan strategis ini terlihat jelas dalam lintasan laporan keuangan perusahaan dari kuartal ke kuartal. Pada <strong>Q3 2024</strong> (dilaporkan November 2024 melalui <em>GlobeNewswire</em>), dLocal membukukan rekor TPV kuartalan yang didorong oleh adopsi kuat di Brasil, Meksiko, serta pasar-pasar baru di Afrika dan Asia. Momentum tersebut mencapai puncaknya pada laporan keuangan <strong>Q4 2025 yang dirilis pada Maret 2026</strong>: sebagaimana dilaporkan <em>Reuters</em> dan dianalisis oleh <em>FXC Intelligence</em> serta dokumen presentasi keuangan dLocal, <strong>laba kuartal keempat dLocal melonjak 87% secara tahunan (YoY)</strong> berkat pertumbuhan volume transaksi lintas batas yang solid dan peningkatan efisiensi margin operasional.
+                    </p>
+
+                    <!-- INTERACTIVE FINANCIAL CHART & TIMELINE CONTAINER -->
+                    <div class="my-8 space-y-6">
+                        <!-- Chart Card -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                                <div>
+                                    <span class="text-xs font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-semibold">Visualisasi Data Keuangan</span>
+                                    <h3 class="!mt-1 !mb-0 text-lg text-slate-900 dark:text-white">Trajektori Pertumbuhan TPV & Ekspansi Laba (2021–2026)</h3>
+                                </div>
+                                <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-navy-850 self-start">
+                                    <button type="button" data-chart-mode="tpv" class="chart-mode-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-navy-800 text-slate-900 dark:text-white shadow-sm transition">
+                                        Pertumbuhan TPV ($ Miliar)
+                                    </button>
+                                    <button type="button" data-chart-mode="profit" class="chart-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                                        Laba & Margin Q4 (+87%)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Responsive Canvas Wrapper -->
+                            <div class="relative w-full h-72 sm:h-80">
+                                <canvas id="dlocalFinancialChart"></canvas>
+                            </div>
+                            <p id="chart-caption" class="text-xs text-slate-500 dark:text-slate-400 mt-4 !mb-0 font-mono">
+                                Sumber: Sintesis Laporan Keuangan dLocal (Q3 2024 GlobeNewswire, Q4 2025/Maret 2026 Reuters & FXC Intelligence).
+                            </p>
+                        </div>
+
+                        <!-- Interactive Corporate Milestone Timeline (2020 - 2026) -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <div class="mb-5">
+                                <span class="text-xs font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-semibold">Kronologi Korporasi</span>
+                                <h3 class="!mt-1 !mb-0 text-lg text-slate-900 dark:text-white">Tonggak Sejarah Strategis dLocal (2020–2026)</h3>
+                            </div>
+
+                            <!-- Timeline Step Buttons -->
+                            <div class="flex overflow-x-auto pb-3 gap-2 border-b border-slate-200 dark:border-slate-800" id="timeline-tabs">
+                                <button type="button" data-year="2020" class="timeline-btn active shrink-0 px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-emerald-600 text-white transition">2020 · Ekspansi Amazon</button>
+                                <button type="button" data-year="2021" class="timeline-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 transition">2021 · IPO NASDAQ</button>
+                                <button type="button" data-year="2022" class="timeline-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 transition">2022–23 · Uji Tata Kelola</button>
+                                <button type="button" data-year="2023" class="timeline-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 transition">Agu 2023 · Pedro Arnt</button>
+                                <button type="button" data-year="2024" class="timeline-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 transition">Nov 2024 · Rekor Q3</button>
+                                <button type="button" data-year="2026" class="timeline-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 transition">Mar 2026 · Laba Q4 +87%</button>
+                            </div>
+
+                            <!-- Timeline Active Detail Card -->
+                            <div id="timeline-detail" class="mt-5 p-5 rounded-xl bg-slate-50 dark:bg-navy-850 border border-slate-200/80 dark:border-slate-700/80">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span id="tl-date" class="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400">JANUARI 2020</span>
+                                    <span id="tl-tag" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-navy-800 text-slate-600 dark:text-slate-300">Validasi Merchant Global</span>
+                                </div>
+                                <h4 id="tl-title" class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white mb-2">
+                                    Ekspansi Kemitraan Strategis dengan Amazon di Pasar Berkembang
+                                </h4>
+                                <p id="tl-desc" class="text-sm text-slate-600 dark:text-slate-300 !mb-0 leading-relaxed">
+                                    dLocal memperluas kemitraannya dengan Amazon untuk memfasilitasi metode pembayaran lokal di negara-negara berkembang utama, membuktikan kapasitas platformnya menangani volume transaksi raksasa <em>e-commerce</em> global secara mulus.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- BAGIAN 5: EVALUASI RISIKO & PROSPEK JANGKA PANJANG        -->
+                <!-- ========================================================= -->
+                <section id="bagian-5" class="scroll-mt-24 pt-6 border-t border-slate-200/80 dark:border-slate-800/80">
+                    <div class="flex items-center gap-2.5 text-xs font-mono font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-2">
+                        <span>BAGIAN 05</span>
+                        <span class="w-8 h-px bg-emerald-500/50"></span>
+                        <span>PERSPEKTIF INVESTASI & RISIKO</span>
+                    </div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mb-6">
+                        Evaluasi Risiko & Prospek Jangka Panjang
+                    </h2>
+
+                    <p>
+                        Sebagai perusahaan yang beroperasi di garis depan ekonomi berkembang, profil risiko dan peluang dLocal bersifat asimetris dan menuntut pemantauan disiplin dari investor institusional maupun mitra bisnis:
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8">
+                        <!-- Risk Factors Column -->
+                        <div class="p-6 rounded-2xl bg-rose-50/50 dark:bg-rose-950/15 border border-rose-200/80 dark:border-rose-900/40">
+                            <h3 class="!mt-0 !mb-4 text-lg text-rose-800 dark:text-rose-300 flex items-center gap-2">
+                                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                                Faktor Risiko Utama
+                            </h3>
+                            <ul class="space-y-3.5 text-sm text-slate-700 dark:text-slate-300">
+                                <li>
+                                    <strong class="text-slate-900 dark:text-white block">1. Volatilitas Makro & Regulasi Repatriasi FX:</strong>
+                                    Perubahan mendadak pada kebijakan kontrol devisa (seperti di Argentina atau Nigeria) dan fluktuasi tajam nilai tukar mata uang lokal terhadap USD dapat memengaruhi jadwal repatriasi dana dan biaya lindung nilai (<em>hedging</em>).
+                                </li>
+                                <li>
+                                    <strong class="text-slate-900 dark:text-white block">2. Tekanan Take-Rate pada Merchant Enterprise:</strong>
+                                    Seiring membesarnya volume transaksi klien raksasa (Amazon, perusahaan SaaS global), <em>merchant</em> memiliki daya tawar untuk menegosiasikan potongan biaya pemrosesan berjenjang (<em>tiered pricing</em>), yang menuntut dLocal terus mengoptimalkan efisiensi biaya <em>acquiring</em>.
+                                </li>
+                                <li>
+                                    <strong class="text-slate-900 dark:text-white block">3. Dinamika Regulasi Pembayaran Domestik:</strong>
+                                    Bank sentral di berbagai negara berkembang aktif memperbarui aturan lisensi penyedia jasa pembayaran dan batasan biaya antarbank (<em>interchange caps</em>).
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Long-Term Catalysts Column -->
+                        <div class="p-6 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/15 border border-emerald-200/80 dark:border-emerald-900/40">
+                            <h3 class="!mt-0 !mb-4 text-lg text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+                                <i data-lucide="rocket" class="w-5 h-5"></i>
+                                Katalis Pertumbuhan Jangka Panjang
+                            </h3>
+                            <ul class="space-y-3.5 text-sm text-slate-700 dark:text-slate-300">
+                                <li>
+                                    <strong class="text-slate-900 dark:text-white block">1. Akselerasi Koridor Afrika & Asia:</strong>
+                                    Kemitraan bersama Western Union dan USI Money memposisikan dLocal sebagai tulang punggung pencairan remitansi dan pembayaran lintas batas di pasar dengan pertumbuhan populasi digital tercepat di dunia.
+                                </li>
+                                <li>
+                                    <strong class="text-slate-900 dark:text-white block">2. Monetisasi Produk Bernilai Tambah:</strong>
+                                    Peluncuran rangkaian alat manajemen <em>fraud</em> terbaru serta layanan <em>Smart Retries</em> meningkatkan nilai proposisi dLocal di luar sekadar pemrosesan transaksi komoditas, menopang pemulihan margin laba (+87% pada Q4).
+                                </li>
+                                <li>
+                                    <strong class="text-slate-900 dark:text-white block">3. Efek Jaringan "One dLocal":</strong>
+                                    Setiap kali dLocal menambahkan metode pembayaran baru di satu negara, seluruh basis klien globalnya dapat langsung mengaktifkannya tanpa integrasi ulang, menciptakan <em>operating leverage</em> jangka panjang.
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- BAGIAN 6: DAFTAR PUSTAKA & REFERENSI SUMBER (15 TAUTAN)   -->
+                <!-- ========================================================= -->
+                <section id="bagian-6" class="scroll-mt-24 pt-6 border-t border-slate-200/80 dark:border-slate-800/80">
+                    <div class="flex items-center gap-2.5 text-xs font-mono font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-2">
+                        <span>BAGIAN 06</span>
+                        <span class="w-8 h-px bg-emerald-500/50"></span>
+                        <span>VERIFIKASI & SUMBER PRIMER</span>
+                    </div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight mb-4">
+                        Daftar Pustaka & Referensi Sumber (15 Tautan Lengkap)
+                    </h2>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 mb-8">
+                        Seluruh analisis dalam publikasi riset ini disusun berdasarkan verifikasi silang terhadap 15 sumber primer berikut, yang dikelompokkan berdasarkan kategori dokumentasi institusional, teknis, media keuangan, dan siaran pers kemitraan:
+                    </p>
+
+                    <div class="space-y-6">
+                        <!-- Kategori A: Investor Relations & Laporan Keuangan -->
+                        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <h3 class="!mt-0 !mb-4 text-sm font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                                A. Investor Relations & Laporan Keuangan
+                            </h3>
+                            <ol class="space-y-3 text-sm" start="1">
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[01]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">dLocal Investor Relations — Dokumen Presentasi & Rilis Keuangan (PDF)</span>
+                                        <a href="https://dlocal.gcs-web.com/node/7221/pdf" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://dlocal.gcs-web.com/node/7221/pdf
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[02]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">GlobeNewswire — dLocal Reports 2024 Third Quarter Financial Results (Nov 2024)</span>
+                                        <a href="https://www.globenewswire.com/news-release/2024/11/13/2980700/0/en/dLocal-Reports-2024-Third-Quarter-Financial-Results.html" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://www.globenewswire.com/news-release/2024/11/13/2980700/0/en/dLocal-Reports-2024-Third-Quarter-Financial-Results.html
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[03]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">dLocal Investor Relations — dLocal Refutes Short-Seller Allegations and Reconfirms Guidance</span>
+                                        <a href="https://investor.dlocal.com/news-releases/news-release-details/dlocal-refutes-short-seller-allegations-and-reconfirms" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://investor.dlocal.com/news-releases/news-release-details/dlocal-refutes-short-seller-allegations-and-reconfirms
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[04]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">dLocal Investor Relations — Investor FAQs & Model Bisnis "One dLocal"</span>
+                                        <a href="https://dlocal.gcs-web.com/ir-resources/investor-faqs" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://dlocal.gcs-web.com/ir-resources/investor-faqs
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                            </ol>
+                        </div>
+
+                        <!-- Kategori B: Dokumentasi Teknis, API & Panduan Ekosistem -->
+                        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <h3 class="!mt-0 !mb-4 text-sm font-mono uppercase tracking-wider text-cyan-600 dark:text-cyan-400 flex items-center gap-2">
+                                <i data-lucide="code-2" class="w-4 h-4"></i>
+                                B. Dokumentasi Teknis, API & Panduan Pasar Berkembang
+                            </h3>
+                            <ol class="space-y-3 text-sm" start="5">
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[05]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">dLocal Developer Portal — Dokumentasi Arsitektur Pembayaran Terpadu</span>
+                                        <a href="https://docs.dlocal.com/" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://docs.dlocal.com/
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[06]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">dLocal API Reference — Spesifikasi Endpoint Pay-Ins, Payouts & Webhooks</span>
+                                        <a href="https://docs.dlocal.com/reference/api" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://docs.dlocal.com/reference/api
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[07]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">dLocal Blog & Guides — Payment Processing Solutions for Emerging Markets</span>
+                                        <a href="https://www.dlocal.com/blog/guides/payment-processing-solutions-emerging-markets/" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://www.dlocal.com/blog/guides/payment-processing-solutions-emerging-markets/
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                            </ol>
+                        </div>
+
+                        <!-- Kategori C: Liputan Media Keuangan & Riset Independen -->
+                        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <h3 class="!mt-0 !mb-4 text-sm font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-2">
+                                <i data-lucide="newspaper" class="w-4 h-4"></i>
+                                C. Liputan Media Keuangan & Riset Industri
+                            </h3>
+                            <ol class="space-y-3 text-sm" start="8">
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[08]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">Reuters — Fintech dLocal Posts Q4 Profit Up 87% on Improving Margins (18 Maret 2026)</span>
+                                        <a href="https://www.reuters.com/business/fintech-dlocal-posts-q4-profit-up-87-improving-margins-2026-03-18/" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://www.reuters.com/business/fintech-dlocal-posts-q4-profit-up-87-improving-margins-2026-03-18/
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[09]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">FXC Intelligence — Research Report: dLocal Q4 2025 Earnings Analysis</span>
+                                        <a href="https://www.fxcintel.com/research/reports/ct-dlocal-earnings-q4-2025" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://www.fxcintel.com/research/reports/ct-dlocal-earnings-q4-2025
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[10]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">Bloomberg — Uruguay's dLocal Taps Former MercadoLibre CFO Pedro Arnt as Co-CEO (15 Agustus 2023)</span>
+                                        <a href="https://www.bloomberg.com/news/articles/2023-08-15/uruguay-s-dlocal-taps-former-mercadolibre-cfo-arnt-as-co-ceo" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://www.bloomberg.com/news/articles/2023-08-15/uruguay-s-dlocal-taps-former-mercadolibre-cfo-arnt-as-co-ceo
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[11]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">Business Insider — Payments Startup dLocal Just Expanded Its Amazon Partnership (Januari 2020)</span>
+                                        <a href="https://www.businessinsider.com/payments-startup-dlocal-just-expanded-its-amazon-partnership-2020-1" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://www.businessinsider.com/payments-startup-dlocal-just-expanded-its-amazon-partnership-2020-1
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[12]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">The Fintech Times — dLocal Unveils Guide to Payments Across Latin America, Asia and Africa</span>
+                                        <a href="https://thefintechtimes.com/dlocal-unveils-guide-to-payments-across-latin-america-asia-and-africa/" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://thefintechtimes.com/dlocal-unveils-guide-to-payments-across-latin-america-asia-and-africa/
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                            </ol>
+                        </div>
+
+                        <!-- Kategori D: Siaran Pers Kemitraan & Produk -->
+                        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <h3 class="!mt-0 !mb-4 text-sm font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                                <i data-lucide="handshake" class="w-4 h-4"></i>
+                                D. Siaran Pers Kemitraan & Peluncuran Produk
+                            </h3>
+                            <ol class="space-y-3 text-sm" start="13">
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[13]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">dLocal Press Release — dLocal and Western Union Expand Partnership for Remittance Payouts in Africa</span>
+                                        <a href="https://www.dlocal.com/press-releases/dlocal-and-western-union-expand-their-partnership-to-cover-remittance-payouts-in-africa/" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://www.dlocal.com/press-releases/dlocal-and-western-union-expand-their-partnership-to-cover-remittance-payouts-in-africa/
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[14]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">dLocal Press Release — dLocal Presents Its New Suite of Fraud Management Tools</span>
+                                        <a href="https://www.dlocal.com/press-releases/dlocal-presents-its-new-suite-of-fraud-management-tools/" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://www.dlocal.com/press-releases/dlocal-presents-its-new-suite-of-fraud-management-tools/
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="font-mono text-xs text-slate-400 mt-1">[15]</span>
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white block">dLocal Press Release — dLocal and USI Money Partner to Streamline Cross-Border Payments in Asia and Africa</span>
+                                        <a href="https://www.dlocal.com/press-releases/dlocal-and-usi-money-partner-to-streamline-cross-border-payments-in-asia-and-africa/" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline break-all inline-flex items-center gap-1">
+                                            https://www.dlocal.com/press-releases/dlocal-and-usi-money-partner-to-streamline-cross-border-payments-in-asia-and-africa/
+                                            <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </section>
+
+            </article>
+        </div>
+    </main>
+
+    <!-- INSTITUTIONAL EDITORIAL FOOTER -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-navy-900 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div>
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="w-6 h-6 rounded-md bg-emerald-600 text-white font-display font-bold text-xs flex items-center justify-center">DLO</span>
+                    <span class="font-display font-bold text-slate-900 dark:text-white text-sm">EmergingFintechResearch</span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 max-w-xl leading-relaxed">
+                    <strong>Sanggahan Riset (Disclaimer):</strong> Publikasi ini disusun semata-mata untuk tujuan analisis edukatif dan riset infrastruktur teknologi finansial berdasarkan 15 referensi publik (2020–2026). Bukan merupakan rekomendasi investasi atau ajakan membeli/menjual efek NASDAQ: DLO.
+                </p>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="#ringkasan-eksekutif" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition">
+                    <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                    <span>Kembali ke Atas</span>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- INTERACTIVE APPLICATION LOGIC -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // ---------------------------------------------------------
+        // 1. THEME TOGGLE (LIGHT / DARK MODE)
+        // ---------------------------------------------------------
+        const htmlEl = document.documentElement;
+        const themeToggleBtn = document.getElementById('theme-toggle');
+
+        // Default to light or saved preference
+        if (localStorage.getItem('dlo-theme') === 'dark' || (!localStorage.getItem('dlo-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            htmlEl.classList.add('dark');
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            htmlEl.classList.toggle('dark');
+            const isDark = htmlEl.classList.contains('dark');
+            localStorage.setItem('dlo-theme', isDark ? 'dark' : 'light');
+            updateChartTheme();
+        });
+
+        // ---------------------------------------------------------
+        // 2. READING PROGRESS BAR & STICKY TOC SCROLLSPY
+        // ---------------------------------------------------------
+        const progressBar = document.getElementById('reading-progress');
+        const sections = document.querySelectorAll('section[id]');
+        const tocLinks = document.querySelectorAll('.toc-link');
+
+        window.addEventListener('scroll', () => {
+            // Update progress bar
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+            progressBar.style.width = `${Math.min(100, Math.max(0, progress))}%`;
+
+            // ScrollSpy for Desktop TOC
+            let currentId = '';
+            sections.forEach(sec => {
+                const top = sec.offsetTop - 140;
+                if (scrollTop >= top) {
+                    currentId = sec.getAttribute('id');
+                }
+            });
+
+            tocLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === `#${currentId}`) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        // Mobile TOC Drawer Toggle
+        const mobileTocBtn = document.getElementById('mobile-toc-btn');
+        const mobileTocDrawer = document.getElementById('mobile-toc-drawer');
+        const mobileTocItems = document.querySelectorAll('.mobile-toc-item');
+
+        mobileTocBtn.addEventListener('click', () => {
+            mobileTocDrawer.classList.toggle('hidden');
+        });
+        mobileTocItems.forEach(item => {
+            item.addEventListener('click', () => {
+                mobileTocDrawer.classList.add('hidden');
+            });
+        });
+
+        // ---------------------------------------------------------
+        // 3. TOAST & CLIPBOARD UTILITY (NO alert() USED)
+        // ---------------------------------------------------------
+        function showToast(msg) {
+            const toast = document.getElementById('toast-banner');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function copyTextFallback(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+            } catch (e) {
+                console.error('Copy failed', e);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        document.getElementById('copy-link-btn').addEventListener('click', () => {
+            copyTextFallback(window.location.href);
+            showToast('Tautan artikel riset dLocal berhasil disalin!');
+        });
+
+        // ---------------------------------------------------------
+        // 4. COMPARATIVE MATRIX SWITCHER (SECTION 1)
+        // ---------------------------------------------------------
+        const matrixBtns = document.querySelectorAll('.matrix-btn');
+        const matrixAcquiring = document.getElementById('matrix-acquiring');
+        const matrixFlow = document.getElementById('matrix-flow');
+
+        matrixBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                matrixBtns.forEach(b => {
+                    b.classList.remove('active', 'bg-white', 'dark:bg-navy-800', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    b.classList.add('text-slate-600', 'dark:text-slate-400');
+                });
+                btn.classList.add('active', 'bg-white', 'dark:bg-navy-800', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                btn.classList.remove('text-slate-600', 'dark:text-slate-400');
+
+                const target = btn.getAttribute('data-matrix-tab');
+                if (target === 'acquiring') {
+                    matrixAcquiring.classList.remove('hidden');
+                    matrixFlow.classList.add('hidden');
+                } else {
+                    matrixAcquiring.classList.add('hidden');
+                    matrixFlow.classList.remove('hidden');
+                }
+            });
+        });
+
+        // ---------------------------------------------------------
+        // 5. INTERACTIVE API & FRAUD ENGINE EXPLORER (SECTION 2)
+        // ---------------------------------------------------------
+        const apiData = {
+            payin: {
+                badge: 'ALUR TRANSAKSI PAY-IN INSTAN',
+                title: 'Koleksi Pembayaran Lokal (PIX Brasil / UPI India)',
+                summary: 'Merchant mengirimkan instruksi pembayaran dalam mata uang lokal (BRL atau INR). API dLocal menghasilkan kode QR dinamis PIX atau UPI Intent, memverifikasi penyelesaian dana secara instan melalui rel bank sentral lokal, dan mengkreditkan saldo USD merchant.',
+                steps: [
+                    'Validasi identitas pajak lokal (CPF/PAN) & kunci tanda tangan HMAC-SHA256.',
+                    'Routing langsung ke acquirer domestik untuk konfirmasi instan (< 3 detik).',
+                    'Webhook asinkron dikirim ke server merchant + penguncian kurs FX otomatis.'
+                ],
+                filename: 'payload_payin_pix.json',
+                code: `{
+  "amount": 249.90,
+  "currency": "BRL",
+  "country": "BR",
+  "payment_method_id": "PQ",
+  "payment_method_flow": "DIRECT",
+  "payer": {
+    "name": "Camila Silva",
+    "email": "camila.silva@exemplo.com.br",
+    "document": "39053344705"
+  },
+  "order_id": "ORD-BR-2026-88412",
+  "notification_url": "https://merchant.global/webhooks/dlocal",
+  "settlement_currency": "USD"
+}`
+            },
+            payout: {
+                badge: 'PENCAIRAN LINTAS BATAS MASSAL',
+                title: 'Cross-Border Payouts & Remitansi (Afrika & Asia)',
+                summary: 'Digunakan oleh mitra seperti Western Union dan USI Money untuk mencairkan dana dari kas USD ke rekening bank lokal atau dompet seluler (M-Pesa, transfer bank Nigeria/India) dengan kepatuhan AML penuh.',
+                steps: [
+                    'Konversi FX real-time dari saldo USD merchant ke mata uang penerima lokal (KES, NGN, INR).',
+                    'Pengecekan sanksi & validasi nomor rekening/dompet tujuan sebelum eksekusi.',
+                    'Pencairan langsung ke jaringan perbankan/telco lokal dengan bukti referensi unik.'
+                ],
+                filename: 'payload_payout_remittance.json',
+                code: `{
+  "external_id": "REM-AF-2026-9041",
+  "country": "KE",
+  "currency": "KES",
+  "amount": 32500.00,
+  "payment_method_id": "MPESA",
+  "beneficiary": {
+    "name": "David Mwangi",
+    "document_type": "NATIONAL_ID",
+    "document": "29481022",
+    "phone": "+254712345678"
+  },
+  "purpose": "FAMILY_REMITTANCE",
+  "notification_url": "https://partner.global/webhooks/payouts"
+}`
+            },
+            fraud: {
+                badge: 'SMART FRAUD DEFENSE & APPROVAL OPTIMIZATION',
+                title: 'Mesin Anti-Fraud Adaptif Pasar Berkembang',
+                summary: 'Menggabungkan biometrik perangkat, skor risiko lokal terlatih, dan 3D Secure 2.0 selektif untuk memaksimalkan tingkat persetujuan konsumen sah sembari memblokir serangan penipuan terorganisir.',
+                steps: [
+                    'Pemindaian sidik jari perangkat (device fingerprint) & reputasi identitas lokal dalam 45ms.',
+                    'Bypass 3DS otomatis untuk transaksi berisiko rendah guna mengurangi friksi checkout.',
+                    'Smart Retry otomatis ke acquirer cadangan jika terjadi soft-decline dari bank penerbit.'
+                ],
+                filename: 'response_fraud_engine.json',
+                code: `{
+  "payment_id": "PAY-993812-DLO",
+  "status": "PAID",
+  "fraud_shield": {
+    "engine_version": "dLocal-Shield-2026",
+    "risk_score": 14,
+    "decision": "APPROVE_FRICTIONLESS",
+    "3ds_applied": false,
+    "smart_retry_triggered": true,
+    "acquirer_route": "PRIMARY_LOCAL_DIRECT_02"
+  },
+  "net_settlement_usd": 48.65
+}`
+            }
+        };
+
+        const apiTabBtns = document.querySelectorAll('.api-tab-btn');
+        apiTabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                apiTabBtns.forEach(b => {
+                    b.classList.remove('active', 'bg-slate-900', 'text-emerald-400', 'border-t', 'border-x', 'border-slate-800');
+                    b.classList.add('text-slate-400');
+                });
+                btn.classList.add('active', 'bg-slate-900', 'text-emerald-400', 'border-t', 'border-x', 'border-slate-800');
+                btn.classList.remove('text-slate-400');
+
+                const key = btn.getAttribute('data-api-tab');
+                const item = apiData[key];
+                document.getElementById('api-badge-label').textContent = item.badge;
+                document.getElementById('api-title').textContent = item.title;
+                document.getElementById('api-summary').textContent = item.summary;
+                document.getElementById('json-filename').textContent = item.filename;
+                document.getElementById('api-json-code').innerHTML = `<code>${item.code}</code>`;
+
+                const stepsContainer = document.getElementById('api-steps');
+                stepsContainer.innerHTML = item.steps.map((step, idx) => `
+                    <div class="flex items-start gap-2.5 text-xs text-slate-300">
+                        <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                        <span>${step}</span>
+                    </div>
+                `).join('');
+            });
+        });
+
+        document.getElementById('copy-json-btn').addEventListener('click', () => {
+            const rawCode = document.getElementById('api-json-code').innerText;
+            copyTextFallback(rawCode);
+            showToast('Contoh payload JSON API dLocal disalin!');
+        });
+
+        // ---------------------------------------------------------
+        // 6. INTERACTIVE CORRIDOR & PAYMENT METHODS MAP (SECTION 3)
+        // ---------------------------------------------------------
+        const corridors = [
+            {
+                region: 'latam',
+                regionLabel: 'Amerika Latin',
+                country: 'Brasil & Meksiko',
+                methods: ['PIX (Instan)', 'Boleto Bancário', 'OXXO', 'SPEI', 'Cicilan Kartu Lokal'],
+                partnerFocus: 'Amazon, SaaS & Streaming Global',
+                insight: 'Pasar inti dengan adopsi pembayaran instan tertinggi; dLocal menangani pajak IOF Brasil & skema cicilan bebas bunga lokal.'
+            },
+            {
+                region: 'latam',
+                regionLabel: 'Amerika Latin',
+                country: 'Argentina, Kolombia & Chili',
+                methods: ['PSE Kolombia', 'Webpay Chili', 'Rapipago / Pago Fácil', 'Transfer Bank Lokal'],
+                partnerFocus: 'E-Commerce Lintas Batas & Hiburan Digital',
+                insight: 'Mengatasi kompleksitas kontrol FX dan fragmentasi bank domestik melalui satu kontrak penyelesaian USD terpusat.'
+            },
+            {
+                region: 'apac',
+                regionLabel: 'Asia-Pasifik',
+                country: 'India & Indonesia',
+                methods: ['UPI India', 'RuPay', 'OVO / DANA / GoPay', 'QRIS & Virtual Account'],
+                partnerFocus: 'USI Money, Gim, & Platform Digital',
+                insight: 'Mendukung otentikasi berulang lokal dan dompet seluler dominan tanpa mewajibkan kepemilikan kartu kredit.'
+            },
+            {
+                region: 'apac',
+                regionLabel: 'Asia-Pasifik',
+                country: 'Filipina, Vietnam & Thailand',
+                methods: ['GCash', 'Maya', 'MoMo', 'PromptPay', 'Over-the-Counter'],
+                partnerFocus: 'Remitansi & Ekonomi Kreator',
+                insight: 'Konektivitas langsung ke e-wallet seluler populer untuk koleksi Pay-In maupun pencairan mitra lokal.'
+            },
+            {
+                region: 'mea',
+                regionLabel: 'Timur Tengah & Afrika',
+                country: 'Nigeria, Kenya & Afrika Selatan',
+                methods: ['M-Pesa', 'Transfer Bank NIP Nigeria', 'EFT Instan', 'Mobile Money'],
+                partnerFocus: 'Western Union & USI Money Remittance',
+                insight: 'Koridor pertumbuhan tercepat untuk pencairan remitansi diaspora secara real-time langsung ke ponsel penerima.'
+            },
+            {
+                region: 'mea',
+                regionLabel: 'Timur Tengah & Afrika',
+                country: 'Mesir, Maroko & UEA',
+                methods: ['Fawry', 'Meeza', 'CMI Maroko', 'Dompet Digital Regional'],
+                partnerFocus: 'Perjalanan, Ritel & Jasa Keuangan',
+                insight: 'Menjembatani ekonomi berbasis tunai dan kartu domestik dengan merchant global melalui satu API.'
+            }
+        ];
+
+        function renderCorridors(filter = 'all') {
+            const grid = document.getElementById('corridor-grid');
+            const filtered = filter === 'all' ? corridors : corridors.filter(c => c.region === filter);
+
+            grid.innerHTML = filtered.map(c => `
+                <div class="p-4 rounded-xl bg-slate-50/90 dark:bg-navy-850 border border-slate-200/80 dark:border-slate-700/80 flex flex-col justify-between hover:border-emerald-500/40 transition">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 uppercase">${c.regionLabel}</span>
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        </div>
+                        <h4 class="font-display font-bold text-base text-slate-900 dark:text-white mb-2">${c.country}</h4>
+                        <div class="flex flex-wrap gap-1.5 mb-3">
+                            ${c.methods.map(m => `<span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">${m}</span>`).join('')}
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed !mb-3">${c.insight}</p>
+                    </div>
+                    <div class="pt-2.5 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        Katalis: <span class="text-slate-700 dark:text-slate-200 font-semibold">${c.partnerFocus}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        renderCorridors('all');
+
+        const regionBtns = document.querySelectorAll('.region-btn');
+        regionBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                regionBtns.forEach(b => {
+                    b.classList.remove('active', 'bg-emerald-600', 'text-white', 'shadow-sm');
+                    b.classList.add('bg-slate-100', 'dark:bg-navy-800', 'text-slate-700', 'dark:text-slate-300');
+                });
+                btn.classList.add('active', 'bg-emerald-600', 'text-white', 'shadow-sm');
+                btn.classList.remove('bg-slate-100', 'dark:bg-navy-800', 'text-slate-700', 'dark:text-slate-300');
+                renderCorridors(btn.getAttribute('data-region'));
+            });
+        });
+
+        // ---------------------------------------------------------
+        // 7. INTERACTIVE FINANCIAL CHART (CHART.JS - SECTION 4)
+        // ---------------------------------------------------------
+        let financialChart;
+        let currentChartMode = 'tpv';
+
+        const chartConfigs = {
+            tpv: {
+                label: 'Total Payment Volume Tahunan / Run-Rate (USD Miliar)',
+                labels: ['FY 2021', 'FY 2022', 'FY 2023', 'FY 2024 (Q3 Run-Rate)', 'FY 2025 (Q4 Run-Rate)'],
+                data: [6.0, 10.6, 17.7, 26.0, 34.5],
+                bgColor: 'rgba(16, 185, 129, 0.2)',
+                borderColor: '#10B981',
+                type: 'bar',
+                caption: 'Catatan: Ilustrasi lintasan skala Total Payment Volume (TPV) berdasarkan rilis laporan kuartalan dLocal (2021–2026).'
+            },
+            profit: {
+                label: 'Indeks Laba Bersih Q4 (Basis Q4 Sebelumnya = 100)',
+                labels: ['Q4 Periode Pembanding', 'Q4 Terkini (Laporan Maret 2026: +87% YoY)'],
+                data: [100, 187],
+                bgColor: ['rgba(100, 116, 139, 0.35)', 'rgba(16, 185, 129, 0.85)'],
+                borderColor: ['#64748B', '#059669'],
+                type: 'bar',
+                caption: 'Sumber: Reuters (18 Maret 2026) & FXC Intelligence — Laba Q4 dLocal melonjak +87% YoY seiring ekspansi margin operasional.'
+            }
+        };
+
+        function initChart() {
+            const ctx = document.getElementById('dlocalFinancialChart').getContext('2d');
+            const isDark = htmlEl.classList.contains('dark');
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.4)' : 'rgba(203, 213, 225, 0.6)';
+            const tickColor = isDark ? '#94A3B8' : '#475569';
+            const cfg = chartConfigs[currentChartMode];
+
+            if (financialChart) {
+                financialChart.destroy();
+            }
+
+            financialChart = new Chart(ctx, {
+                type: cfg.type,
+                data: {
+                    labels: cfg.labels,
+                    datasets: [{
+                        label: cfg.label,
+                        data: cfg.data,
+                        backgroundColor: cfg.bgColor,
+                        borderColor: cfg.borderColor,
+                        borderWidth: 2,
+                        borderRadius: 10,
+                        maxBarThickness: 64
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: tickColor,
+                                font: { family: 'Inter', size: 12, weight: '600' }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: isDark ? '#0B1322' : '#0F172A',
+                            titleFont: { family: 'Plus Jakarta Sans', size: 13 },
+                            bodyFont: { family: 'JetBrains Mono', size: 12 },
+                            padding: 12,
+                            cornerRadius: 10
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: gridColor },
+                            ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 11 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: tickColor, font: { family: 'Inter', size: 11 } }
+                        }
+                    }
+                }
+            });
+
+            document.getElementById('chart-caption').textContent = cfg.caption;
+        }
+
+        function updateChartTheme() {
+            initChart();
+        }
+
+        const chartModeBtns = document.querySelectorAll('.chart-mode-btn');
+        chartModeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                chartModeBtns.forEach(b => {
+                    b.classList.remove('active', 'bg-white', 'dark:bg-navy-800', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    b.classList.add('text-slate-600', 'dark:text-slate-400');
+                });
+                btn.classList.add('active', 'bg-white', 'dark:bg-navy-800', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                btn.classList.remove('text-slate-600', 'dark:text-slate-400');
+
+                currentChartMode = btn.getAttribute('data-chart-mode');
+                initChart();
+            });
+        });
+
+        // ---------------------------------------------------------
+        // 8. INTERACTIVE MILESTONE TIMELINE (2020 - 2026)
+        // ---------------------------------------------------------
+        const timelineEntries = {
+            '2020': {
+                date: 'JANUARI 2020',
+                tag: 'Validasi Merchant Global',
+                title: 'Ekspansi Kemitraan Strategis dengan Amazon di Pasar Berkembang',
+                desc: 'dLocal memperluas kemitraannya dengan Amazon untuk memfasilitasi metode pembayaran lokal di negara-negara berkembang utama, membuktikan kapasitas platformnya menangani volume transaksi raksasa e-commerce global secara mulus.'
+            },
+            '2021': {
+                date: 'JUNI 2021',
+                tag: 'Pencatatan Publik Global',
+                title: 'Debut IPO di Bursa NASDAQ dengan Kode Saham DLO',
+                desc: 'dLocal resmi melantai di bursa saham NASDAQ sebagai unicorn teknologi pertama asal Uruguay, menggalang modal institusional untuk mempercepat ekspansi jaringan acquiring langsung ke Asia dan Afrika.'
+            },
+            '2022': {
+                date: 'AKHIR 2022 – AWAL 2023',
+                tag: 'Ketahanan Tata Kelola',
+                title: 'Bantahan Resmi atas Tuduhan Short-Seller & Penguatan Audit',
+                desc: 'Manajemen dLocal secara transparan mematahkan klaim laporan short-seller melalui rekonsiliasi keuangan terperinci, mengonfirmasi ulang panduan kinerja, dan memperketat kontrol tata kelola perusahaan.'
+            },
+            '2023': {
+                date: '15 AGUSTUS 2023',
+                tag: 'Transformasi Kepemimpinan',
+                title: 'Penunjukan Mantan CFO MercadoLibre Pedro Arnt sebagai Co-CEO',
+                desc: 'dLocal merekrut eksekutif finansial paling disegani di Amerika Latin, Pedro Arnt, guna memperkuat disiplin alokasi modal, hubungan investor institusional, dan skalabilitas operasional global.'
+            },
+            '2024': {
+                date: '13 NOVEMBER 2024',
+                tag: 'Akselerasi Volume',
+                title: 'Laporan Keuangan Q3 2024 Mencetak Rekor Total Payment Volume',
+                desc: 'Didorong adopsi metode pembayaran instan di Amerika Latin serta ekspansi remitansi bersama Western Union dan USI Money di Afrika dan Asia, dLocal mencatat pertumbuhan TPV solid meski menghadapi dinamika FX.'
+            },
+            '2026': {
+                date: '18 MARET 2026',
+                tag: 'Infleksi Profitabilitas',
+                title: 'Laba Q4 Melonjak +87% YoY Berkat Perbaikan Margin Operasional',
+                desc: 'Laporan hasil kuartal keempat yang dirilis Maret 2026 menunjukkan lonjakan laba bersih sebesar 87% secara tahunan, didorong kombinasi pertumbuhan volume merchant global dan peluncuran suite manajemen fraud bernilai tambah.'
+            }
+        };
+
+        const timelineBtns = document.querySelectorAll('.timeline-btn');
+        timelineBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                timelineBtns.forEach(b => {
+                    b.classList.remove('active', 'bg-emerald-600', 'text-white');
+                    b.classList.add('bg-slate-100', 'dark:bg-navy-800', 'text-slate-600', 'dark:text-slate-300');
+                });
+                btn.classList.add('active', 'bg-emerald-600', 'text-white');
+                btn.classList.remove('bg-slate-100', 'dark:bg-navy-800', 'text-slate-600', 'dark:text-slate-300');
+
+                const yr = btn.getAttribute('data-year');
+                const entry = timelineEntries[yr];
+                document.getElementById('tl-date').textContent = entry.date;
+                document.getElementById('tl-tag').textContent = entry.tag;
+                document.getElementById('tl-title').textContent = entry.title;
+                document.getElementById('tl-desc').textContent = entry.desc;
+            });
+        });
+
+        // Initialize Chart on Window Load
+        window.addEventListener('load', () => {
+            initChart();
+        });
+    </script>
+</body>
+</html>
